@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Estoque | 5Set</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,300;125,400&family=Hanken+Grotesk:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#produtos"><img src="/img/favicon.svg" width="30" height="30" alt="5Set"><span>Estoque</span></a>
+    <!-- app.js shows these only while someone is logged in. Sair ends the session. -->
+    <nav class="nav-links" aria-label="Seções" hidden>
+      <a href="#produtos">Produtos</a>
+      <a href="#baixa">Baixa</a>
+      <button id="logout" type="button">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Login -->
+  <section id="login" class="narrow" hidden>
+    <div class="head">
+      <p class="eyebrow">Acesso restrito</p>
+      <h1>Estoque 5Set</h1>
+    </div>
+    <form id="login-form" class="card stack">
+      <div class="field">
+        <label for="password">Senha</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-solid" type="submit">Entrar <span class="arr" aria-hidden="true">→</span></button>
+    </form>
+    <p id="login-status" class="status" role="status"></p>
+  </section>
+
+  <!-- Register a product, list them, print labels -->
+  <section id="produtos" hidden>
+    <div class="head">
+      <div class="head-row">
+        <h1>Produtos</h1>
+        <button id="add" class="btn btn-solid" type="button" aria-label="Adicionar produto"><span aria-hidden="true">+</span> <span>Adicionar<span class="wide"> produto</span></span></button>
+      </div>
+    </div>
+    <p id="product-status" class="status" role="status"></p>
+
+    <!-- Numbers about the stock. They count the products that pass the filters, on every page of
+         the list and not only the one on screen. app.js works them out each time it draws the list.
+         The two small lines only show when they have something to say. -->
+    <dl id="stats" class="stats" hidden>
+      <div><dt>Valor em estoque</dt><dd id="s-value"></dd><dd id="s-unpriced" class="note"></dd></div>
+      <div><dt>Unidades</dt><dd id="s-units"></dd></div>
+      <div><dt>Produtos</dt><dd id="s-count"></dd><dd id="s-of" class="note"></dd></div>
+      <div><dt>Esgotados</dt><dd id="s-out"></dd></div>
+    </dl>
+
+    <!-- Above the list: the Filtros button, which only shows on a small screen where the filters start
+         closed, and the same page buttons that are under the list. Pages have 50 products, the number
+         is PAGE in app.js, and the page buttons hide while everything fits on one page. -->
+    <div class="tools">
+      <button id="filters-toggle" class="btn btn-ghost btn-sm" type="button" aria-expanded="false" aria-controls="table">Filtros</button>
+      <nav class="pager" aria-label="Páginas" hidden>
+        <span class="mute"></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-step="-1" aria-label="Página anterior">← <span>Anterior</span></button>
+        <button class="btn btn-ghost btn-sm" type="button" data-step="1" aria-label="Próxima página"><span>Próxima</span> →</button>
+      </nav>
+    </div>
+    <div id="table" class="table" hidden>
+      <table>
+        <!-- One filter per column. data-filter is the product field it tests, app.js fills the options
+             of the selects with the values the products really have. -->
+        <thead><tr>
+          <th><label for="f-sku">Código</label><input id="f-sku" data-filter="sku" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Todos"></th>
+          <th><label for="f-name">Nome</label><select id="f-name" data-filter="name"></select></th>
+          <th><label for="f-collection">Coleção</label><select id="f-collection" data-filter="collection"></select></th>
+          <th><label for="f-color">Cor</label><select id="f-color" data-filter="color"></select></th>
+          <th><label for="f-size">Tamanho</label><select id="f-size" data-filter="size"></select></th>
+          <th><label for="f-logo">Logo</label><select id="f-logo" data-filter="logo"></select></th>
+          <th><label for="f-material">Material</label><select id="f-material" data-filter="material"></select></th>
+          <th><label for="f-model">Modelo</label><select id="f-model" data-filter="model"></select></th>
+          <th class="num">
+            <label for="f-stock">Estoque</label>
+            <select id="f-stock" data-filter="stock">
+              <option value="">Todos</option>
+              <option value="in">Com</option>
+              <option value="out">Sem</option>
+            </select>
+          </th>
+          <!-- No filter on these two. Total is the stock times the unit price, app.js works it out. -->
+          <th class="num">Preço unitário</th>
+          <th class="num">Total</th>
+          <th><button id="clear" class="btn btn-ghost btn-sm" type="button">Limpar filtros</button></th>
+        </tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Páginas" hidden>
+      <span class="mute"></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-step="-1" aria-label="Página anterior">← <span>Anterior</span></button>
+      <button class="btn btn-ghost btn-sm" type="button" data-step="1" aria-label="Próxima página"><span>Próxima</span> →</button>
+    </nav>
+    <p id="empty" class="empty" hidden>Nenhum produto cadastrado ainda.</p>
+  </section>
+
+  <!-- Scan a label, register stock leaving -->
+  <section id="baixa" hidden>
+    <div class="head">
+      <h1>Baixa de estoque</h1>
+    </div>
+    <div class="stack">
+      <div id="cam" class="cam">
+        <video id="video" playsinline muted hidden></video>
+        <p class="eyebrow">Câmera desligada</p>
+      </div>
+      <button id="camera" class="btn btn-ghost" type="button">Abrir câmera</button>
+
+      <!-- Typing fallback. A USB scanner also types into this field and presses Enter. -->
+      <form id="sku-form" class="row">
+        <div class="field">
+          <label for="sku">Ou digite o código</label>
+          <input id="sku" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+        </div>
+        <button class="btn btn-ghost" type="submit">Buscar</button>
+      </form>
+
+      <!-- Laid out like the stock dialog below. On top, what the product has now. Then the quantity
+           that leaves. Last, what the product will have after it, which app.js works out again on
+           every change. -->
+      <form id="out-form" class="card stack" hidden>
+        <div>
+          <p id="found-sku" class="eyebrow"></p>
+          <h2 id="found-name"></h2>
+          <p id="found-details" class="tags"></p>
+          <dl class="facts">
+            <div><dt>Estoque</dt><dd id="found-stock"></dd></div>
+            <div><dt>Preço unitário</dt><dd id="found-price"></dd></div>
+            <div><dt>Total</dt><dd id="found-total"></dd></div>
+          </dl>
+        </div>
+        <div class="field">
+          <label for="out-qty">Quantidade que sai</label>
+          <div class="stepper">
+            <button type="button" aria-label="Diminuir">−</button>
+            <input id="out-qty" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1" required>
+            <button type="button" aria-label="Aumentar">+</button>
+          </div>
+        </div>
+        <dl class="facts">
+          <div><dt>Novo estoque</dt><dd id="after-stock"></dd></div>
+          <div><dt>Novo total</dt><dd id="after-total"></dd></div>
+        </dl>
+        <button class="btn btn-solid" type="submit">Dar baixa <span class="arr" aria-hidden="true">→</span></button>
+        <button id="cancel" class="btn btn-ghost" type="button">Cancelar</button>
+      </form>
+      <p id="scan-status" class="status" role="status"></p>
+    </div>
+  </section>
+
+</main>
+
+<!-- New product drawer. closedby="any" also closes it on a click outside, in browsers that support it. -->
+<dialog id="novo" class="drawer" aria-labelledby="novo-title" closedby="any" tabindex="-1">
+  <div class="drawer-head">
+    <div>
+      <p class="eyebrow">Cadastro</p>
+      <h2 id="novo-title">Adicionar produto</h2>
+    </div>
+    <form method="dialog"><button class="close" aria-label="Fechar">×</button></form>
+  </div>
+  <!-- The ids match FIELDS in app.js and in the function. Only Nome is required.
+       OPTIONS: the lists below are placeholders. Edit the <option> lines to change them,
+       the text of each option is what gets saved in the sheet. -->
+  <form id="product-form" class="product-form">
+    <div class="field full">
+      <label for="name">Nome</label>
+      <select id="name" required>
+        <option value="">Selecione</option>
+        <option>Camiseta</option>
+        <option>Boné</option>
+        <option>Jaqueta</option>
+        <option>Shorts</option>
+        <option>Garrafa</option>
+        <option>Copo</option>
+        <option>Chaveiro</option>
+        <option>Kit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="collection">Coleção</label>
+      <select id="collection">
+        <option value="">Selecione</option>
+        <option>Essentials</option>
+        <option>Corporate</option>
+        <option>Edição limitada</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="color">Cor</label>
+      <select id="color">
+        <option value="">Selecione</option>
+        <option>Preto</option>
+        <option>Branco</option>
+        <option>Cinza</option>
+        <option>Azul marinho</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="size">Tamanho</label>
+      <select id="size">
+        <option value="">Selecione</option>
+        <option>PP</option>
+        <option>P</option>
+        <option>M</option>
+        <option>G</option>
+        <option>GG</option>
+        <option>Único</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="logo">Logo</label>
+      <select id="logo">
+        <option value="">Selecione</option>
+        <option>Bordado</option>
+        <option>Estampado</option>
+        <option>Gravado</option>
+        <option>Baixo-relevo</option>
+        <option>Sem logo</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="material">Material</label>
+      <select id="material">
+        <option value="">Selecione</option>
+        <option>Algodão</option>
+        <option>Poliéster</option>
+        <option>Couro</option>
+        <option>Metal</option>
+        <option>Inox</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="model">Modelo</label>
+      <select id="model">
+        <option value="">Selecione</option>
+        <option>Regular</option>
+        <option>Oversized</option>
+        <option>Slim</option>
+      </select>
+    </div>
+    <!-- Text fields that app.js formats while they are typed in: 1000 becomes 1.000,00 in the price
+         and 1.000 in the quantity (the masks are in mask.js). The price is optional. The function
+         checks the limits, so a number that is too big comes back as an error under the form. -->
+    <div class="field full">
+      <label for="price">Preço unitário</label>
+      <input id="price" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="R$ 0,00">
+    </div>
+    <div class="field full">
+      <label for="qty">Quantidade inicial</label>
+      <input id="qty" inputmode="numeric" maxlength="7" autocomplete="off" value="0" required>
+    </div>
+    <button class="btn btn-solid full" type="submit">Cadastrar <span class="arr" aria-hidden="true">→</span></button>
+  </form>
+  <p id="form-status" class="status" role="status"></p>
+</dialog>
+
+<!-- Label preview. Printing prints only the .label box, see the print rules in style.css. -->
+<dialog id="etiqueta" aria-labelledby="etiqueta-title" closedby="any" tabindex="-1">
+  <p class="eyebrow" id="etiqueta-title">Etiqueta</p>
+  <div class="label">
+    <span id="label-name" class="label-name"></span>
+    <span id="label-details" class="label-details"></span>
+    <!-- Stretched to the full label width whatever the text above takes, so the bars stay as wide as possible. -->
+    <svg id="barcode" preserveAspectRatio="none"></svg>
+    <span id="label-sku" class="label-sku"></span>
+  </div>
+  <form method="dialog" class="stack">
+    <button id="print" class="btn btn-solid" type="button">Imprimir</button>
+    <button class="btn btn-ghost" type="submit">Fechar</button>
+  </form>
+</dialog>
+
+<!-- Stock and price update. On top, what the product has now. Then the two fields, which start at
+     those same numbers: the stock field takes the new total, up or down, and the server works out
+     the difference and saves it as one movement. The price field is formatted like the one in the
+     new product form, and saving it empty takes the price away. Last, the total the product will
+     have with what is in the fields, which app.js works out again on every change. -->
+<dialog id="estoque" aria-labelledby="stock-name" closedby="any" tabindex="-1">
+  <form id="stock-form" class="stack">
+    <div>
+      <p id="stock-sku" class="eyebrow"></p>
+      <h2 id="stock-name"></h2>
+      <p id="stock-details" class="tags"></p>
+      <dl class="facts">
+        <div><dt>Estoque</dt><dd id="now-stock"></dd></div>
+        <div><dt>Preço unitário</dt><dd id="now-price"></dd></div>
+        <div><dt>Total</dt><dd id="now-total"></dd></div>
+      </dl>
+    </div>
+    <div class="field">
+      <label for="stock-qty">Novo estoque</label>
+      <div class="stepper">
+        <button type="button" aria-label="Diminuir">−</button>
+        <input id="stock-qty" type="number" inputmode="numeric" min="0" max="100000" step="1" required>
+        <button type="button" aria-label="Aumentar">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="stock-price">Novo preço unitário</label>
+      <input id="stock-price" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="R$ 0,00">
+    </div>
+    <dl class="facts">
+      <div><dt>Novo total</dt><dd id="new-total"></dd></div>
+    </dl>
+    <button class="btn btn-solid" type="submit">Salvar <span class="arr" aria-hidden="true">→</span></button>
+    <button id="stock-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+    <p id="stock-status" class="status" role="status"></p>
+  </form>
+</dialog>
+
+<!-- Delete confirmation. The focus goes to the dialog, not to a button, so Enter does not delete by accident. -->
+<dialog id="excluir" aria-labelledby="del-name" closedby="any" tabindex="-1">
+  <form id="del-form" class="stack">
+    <div>
+      <p id="del-sku" class="eyebrow"></p>
+      <h2 id="del-name"></h2>
+      <p id="del-details" class="tags"></p>
+    </div>
+    <p id="del-warning"></p>
+    <button class="btn btn-danger" type="submit">Excluir</button>
+    <button id="del-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+    <p id="del-status" class="status" role="status"></p>
+  </form>
+</dialog>
+
+<!-- Asked on the Baixa screen when the quantity is above the stock. The focus goes to the dialog,
+     not to a button, so the Enter a USB scanner sends cannot confirm it. -->
+<dialog id="acima" aria-labelledby="over-title" closedby="any" tabindex="-1">
+  <form id="over-form" class="stack">
+    <p class="eyebrow" id="over-title">Estoque insuficiente</p>
+    <p id="over-text"></p>
+    <button class="btn btn-solid" type="submit">Registrar mesmo assim</button>
+    <button id="over-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+    <p id="over-status" class="status" role="status"></p>
+  </form>
+</dialog>
+
+<!-- Row menu, one for the whole table. The ⋯ button of a row opens it and app.js puts it under that button.
+     A popover floats above the page, so the table's scroll box does not cut it. -->
+<div id="menu" class="menu" popover>
+  <button type="button" data-do="stock">Atualizar estoque</button>
+  <button type="button" data-do="label">Etiqueta</button>
+  <button type="button" data-do="delete" class="danger">Excluir</button>
+</div>
+
+<!-- Toast: what the last action did, shown for a few seconds. toast() in app.js fills and shows it. -->
+<div id="toast" class="toast" role="status" popover="manual"></div>
+
+<template id="row">
+  <tr>
+    <td class="sku" data-field="sku"></td>
+    <td data-field="name"></td>
+    <!-- .tag: on a small screen these six show as chips under the name, see the card rules in style.css -->
+    <td class="tag" data-field="collection"></td>
+    <td class="tag" data-field="color"></td>
+    <td class="tag" data-field="size"></td>
+    <td class="tag" data-field="logo"></td>
+    <td class="tag" data-field="material"></td>
+    <td class="tag" data-field="model"></td>
+    <td class="num" data-field="stock"></td>
+    <td class="num" data-field="price"></td>
+    <td class="num" data-field="total"></td>
+    <td><button class="btn btn-ghost btn-sm more" type="button" popovertarget="menu" aria-label="Ações">⋯</button></td>
+  </tr>
+</template>
+
+<script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/barcodes/JsBarcode.code128.min.js" integrity="sha256-dSX8KdNZczfYNmsVQUhx9jtwuWfJT6DE7bE17+HWcJ0=" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js" integrity="sha256-BmvDTt/N1KM/CWSu7JZ3UqDeocyvNuWOMZrJ/LUHD2o=" crossorigin="anonymous"></script>
+<script defer src="/mask.js"></script>
+<script defer src="/app.js"></script>
+</body>
+</html>

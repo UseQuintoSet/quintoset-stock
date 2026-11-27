@@ -1,0 +1,6 @@
+.DS_Store
+.netlify
+# Secrets. .env has the variables for a local run. The Google key file is a .json,
+# and the project has no other JSON file. Take *.json out if it ever gets one.
+.env*
+*.json

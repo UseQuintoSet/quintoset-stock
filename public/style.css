@@ -125,7 +125,9 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .table{margin-top:12px;border:1px solid var(--paper-line);background:var(--card);overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:14px 8px;border-bottom:1px solid var(--paper-line);vertical-align:middle;font-size:15px}
-tbody tr:last-child td{border-bottom:0}
+/* Only while it is a table. On a small screen the cells of a row are a card, and this rule would
+   also take the bottom line off the chips (td.tag) of the last product. */
+@media (min-width:1141px){tbody tr:last-child td{border-bottom:0}}
 th{font-family:var(--f-mono);font-weight:400;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-mute);vertical-align:bottom}
 /* Column filters. width:100% lets a filter take the width of its column instead of setting it. */
 th label{display:block}
